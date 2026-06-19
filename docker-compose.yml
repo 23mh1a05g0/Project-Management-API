@@ -1,0 +1,60 @@
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: project_db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-project_management_db}
+      POSTGRES_USER: ${DB_USER:-user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-password}
+    ports:
+      - "5433:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-user} -d ${DB_NAME:-project_management_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - app_network
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: project_api
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://${DB_USER:-user}:${DB_PASSWORD:-password}@db:5432/${DB_NAME:-project_management_db}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src
+      - ./tests:/app/tests
+    networks:
+      - app_network
+    restart: on-failure
+
+  frontend:
+    image: nginx:alpine
+    container_name: project_frontend
+    ports:
+      - "8085:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    networks:
+      - app_network
+    depends_on:
+      - api
+
+volumes:
+  db_data:
+
+networks:
+  app_network:
+    driver: bridge

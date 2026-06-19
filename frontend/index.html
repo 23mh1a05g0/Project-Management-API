@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProjectFlow — Project Management API</title>
+  <meta name="description" content="A modern project and task management dashboard powered by a containerized FastAPI backend with JWT authentication." />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ===================== NAVBAR ===================== -->
+<nav class="navbar navbar-expand-lg fixed-top glass-nav" id="main-nav">
+  <div class="container-fluid px-4">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+      <div class="brand-icon"><i class="bi bi-kanban-fill"></i></div>
+      <span class="brand-text">ProjectFlow</span>
+    </a>
+    <div class="ms-auto d-flex align-items-center gap-3" id="nav-auth-area">
+      <span class="nav-user-badge d-none" id="nav-user-email"></span>
+      <button class="btn btn-outline-light btn-sm d-none" id="nav-logout-btn" onclick="logout()">
+        <i class="bi bi-box-arrow-right me-1"></i>Logout
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ===================== HERO / AUTH SECTION ===================== -->
+<section id="auth-section" class="hero-section">
+  <div class="hero-bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="container">
+    <div class="row min-vh-100 align-items-center justify-content-center">
+      <div class="col-lg-5 col-md-7">
+        <div class="text-center mb-4">
+          <div class="hero-icon-wrap mb-3">
+            <i class="bi bi-kanban-fill"></i>
+          </div>
+          <h1 class="hero-title">ProjectFlow</h1>
+          <p class="hero-subtitle">Manage projects and tasks with a production-ready REST API</p>
+        </div>
+
+        <!-- Auth Card -->
+        <div class="auth-card glass-card">
+          <!-- Tabs -->
+          <ul class="nav nav-pills auth-tabs mb-4" id="authTab">
+            <li class="nav-item flex-fill">
+              <button class="nav-link w-100 active" id="login-tab" onclick="showTab('login')">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Login
+              </button>
+            </li>
+            <li class="nav-item flex-fill">
+              <button class="nav-link w-100" id="register-tab" onclick="showTab('register')">
+                <i class="bi bi-person-plus me-2"></i>Register
+              </button>
+            </li>
+          </ul>
+
+          <!-- Alert -->
+          <div id="auth-alert" class="alert d-none mb-3" role="alert"></div>
+
+          <!-- Login Form -->
+          <form id="login-form" onsubmit="handleLogin(event)">
+            <div class="mb-3">
+              <label class="form-label" for="login-email">Email address</label>
+              <div class="input-group">
+                <span class="input-group-text glass-input-icon"><i class="bi bi-envelope"></i></span>
+                <input type="email" class="form-control glass-input" id="login-email" placeholder="you@example.com" required />
+              </div>
+            </div>
+            <div class="mb-4">
+              <label class="form-label" for="login-password">Password</label>
+              <div class="input-group">
+                <span class="input-group-text glass-input-icon"><i class="bi bi-lock"></i></span>
+                <input type="password" class="form-control glass-input" id="login-password" placeholder="Your password" required />
+                <button class="btn glass-input-icon" type="button" onclick="togglePassword('login-password', this)">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary-glow w-100" id="login-btn">
+              <span class="btn-text"><i class="bi bi-box-arrow-in-right me-2"></i>Sign In</span>
+              <span class="spinner-border spinner-border-sm d-none" role="status"></span>
+            </button>
+            <p class="text-center mt-3 text-muted small">
+              Demo credentials: <code>testuser@example.com</code> / <code>testpassword123</code>
+            </p>
+          </form>
+
+          <!-- Register Form -->
+          <form id="register-form" class="d-none" onsubmit="handleRegister(event)">
+            <div class="mb-3">
+              <label class="form-label" for="reg-email">Email address</label>
+              <div class="input-group">
+                <span class="input-group-text glass-input-icon"><i class="bi bi-envelope"></i></span>
+                <input type="email" class="form-control glass-input" id="reg-email" placeholder="you@example.com" required />
+              </div>
+            </div>
+            <div class="mb-4">
+              <label class="form-label" for="reg-password">Password <span class="text-muted">(min 8 chars)</span></label>
+              <div class="input-group">
+                <span class="input-group-text glass-input-icon"><i class="bi bi-lock"></i></span>
+                <input type="password" class="form-control glass-input" id="reg-password" placeholder="At least 8 characters" minlength="8" required />
+                <button class="btn glass-input-icon" type="button" onclick="togglePassword('reg-password', this)">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary-glow w-100" id="register-btn">
+              <span class="btn-text"><i class="bi bi-person-plus me-2"></i>Create Account</span>
+              <span class="spinner-border spinner-border-sm d-none" role="status"></span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== DASHBOARD ===================== -->
+<section id="dashboard-section" class="d-none dashboard-section">
+  <div class="container-fluid px-4 py-4" style="padding-top: 90px !important;">
+
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4" id="stats-row">
+      <div class="col-6 col-md-3">
+        <div class="stat-card glass-card">
+          <div class="stat-icon bg-primary-soft"><i class="bi bi-folder2-open"></i></div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-projects">0</div>
+            <div class="stat-label">Projects</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card glass-card">
+          <div class="stat-icon bg-success-soft"><i class="bi bi-check2-circle"></i></div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-done">0</div>
+            <div class="stat-label">Done</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card glass-card">
+          <div class="stat-icon bg-warning-soft"><i class="bi bi-arrow-repeat"></i></div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-inprogress">0</div>
+            <div class="stat-label">In Progress</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card glass-card">
+          <div class="stat-icon bg-info-soft"><i class="bi bi-list-task"></i></div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-todo">0</div>
+            <div class="stat-label">Todo</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Projects Panel -->
+      <div class="col-lg-4">
+        <div class="glass-card panel-card h-100">
+          <div class="panel-header d-flex align-items-center justify-content-between mb-3">
+            <h5 class="panel-title mb-0"><i class="bi bi-folder2 me-2 text-primary"></i>Projects</h5>
+            <button class="btn btn-sm btn-primary-glow" onclick="openCreateProjectModal()">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+          </div>
+          <div id="projects-loading" class="text-center py-4 d-none">
+            <div class="spinner-border text-primary" role="status"></div>
+          </div>
+          <div id="projects-list" class="projects-list"></div>
+        </div>
+      </div>
+
+      <!-- Tasks Panel -->
+      <div class="col-lg-8">
+        <div class="glass-card panel-card h-100">
+          <div class="panel-header d-flex align-items-center justify-content-between mb-3">
+            <div>
+              <h5 class="panel-title mb-0"><i class="bi bi-list-task me-2 text-success"></i>Tasks</h5>
+              <small class="text-muted" id="tasks-project-label">Select a project to view tasks</small>
+            </div>
+            <button class="btn btn-sm btn-success-glow d-none" id="add-task-btn" onclick="openCreateTaskModal()">
+              <i class="bi bi-plus-lg me-1"></i>Add Task
+            </button>
+          </div>
+          <div id="tasks-loading" class="text-center py-4 d-none">
+            <div class="spinner-border text-success" role="status"></div>
+          </div>
+          <div id="tasks-list" class="tasks-list">
+            <div class="empty-state text-center py-5">
+              <i class="bi bi-cursor-fill empty-icon"></i>
+              <p class="text-muted mt-2">Click a project to view its tasks</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== MODALS ===================== -->
+
+<!-- Create/Edit Project -->
+<div class="modal fade" id="projectModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content glass-modal">
+      <div class="modal-header border-0">
+        <h5 class="modal-title" id="project-modal-title">New Project</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="project-modal-alert" class="alert d-none mb-3"></div>
+        <form id="project-form" onsubmit="handleProjectSubmit(event)">
+          <input type="hidden" id="project-id" />
+          <div class="mb-3">
+            <label class="form-label" for="project-name">Project Name <span class="text-danger">*</span></label>
+            <input type="text" class="form-control glass-input" id="project-name" placeholder="e.g. Website Redesign" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="project-desc">Description</label>
+            <textarea class="form-control glass-input" id="project-desc" rows="3" placeholder="What is this project about?"></textarea>
+          </div>
+          <div class="d-flex gap-2 justify-content-end">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary-glow" id="project-submit-btn">
+              <i class="bi bi-check-lg me-1"></i>Save Project
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create/Edit Task -->
+<div class="modal fade" id="taskModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content glass-modal">
+      <div class="modal-header border-0">
+        <h5 class="modal-title" id="task-modal-title">New Task</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="task-modal-alert" class="alert d-none mb-3"></div>
+        <form id="task-form" onsubmit="handleTaskSubmit(event)">
+          <input type="hidden" id="task-id" />
+          <div class="mb-3">
+            <label class="form-label" for="task-title">Task Title <span class="text-danger">*</span></label>
+            <input type="text" class="form-control glass-input" id="task-title" placeholder="e.g. Design login page" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="task-description">Description</label>
+            <textarea class="form-control glass-input" id="task-description" rows="2" placeholder="Task details..."></textarea>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="task-status">Status</label>
+              <select class="form-select glass-input" id="task-status">
+                <option value="TODO">📋 Todo</option>
+                <option value="IN_PROGRESS">⚡ In Progress</option>
+                <option value="DONE">✅ Done</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="task-due-date">Due Date</label>
+              <input type="datetime-local" class="form-control glass-input" id="task-due-date" />
+            </div>
+          </div>
+          <div class="d-flex gap-2 justify-content-end mt-3">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-success-glow" id="task-submit-btn">
+              <i class="bi bi-check-lg me-1"></i>Save Task
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Delete -->
+<div class="modal fade" id="confirmModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content glass-modal">
+      <div class="modal-header border-0">
+        <h5 class="modal-title text-danger"><i class="bi bi-exclamation-triangle me-2"></i>Confirm Delete</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message" class="mb-0">Are you sure you want to delete this?</p>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger btn-sm" id="confirm-delete-btn">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notifications -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  <div id="app-toast" class="toast align-items-center border-0" role="alert">
+    <div class="d-flex">
+      <div class="toast-body" id="toast-message"></div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
